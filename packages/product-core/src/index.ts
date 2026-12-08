@@ -14,7 +14,18 @@ export type Face = {
   };
 };
 export type TemplateKind =
-  "envelope" | "tuckBox" | "card" | "giftTag" | "bookmark" | "paperBag";
+  | "envelope"
+  | "tuckBox"
+  | "card"
+  | "giftTag"
+  | "bookmark"
+  | "paperBag"
+  | "giftTray"
+  | "triangleGiftBox"
+  | "cornerBookmark"
+  | "photoStrip"
+  | "placeCard"
+  | "pennant";
 export const TEMPLATE_KINDS: TemplateKind[] = [
   "envelope",
   "tuckBox",
@@ -22,6 +33,12 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
   "giftTag",
   "bookmark",
   "paperBag",
+  "giftTray",
+  "triangleGiftBox",
+  "cornerBookmark",
+  "photoStrip",
+  "placeCard",
+  "pennant",
 ];
 export type Dimension = "width" | "height" | "depth";
 export type Size = Record<Dimension, number>;
@@ -47,6 +64,8 @@ export type Net = {
   height: number;
   // Faces carry the user's photo and note; panels only show the pattern.
   faces: Record<"front" | "back", Rect>;
+  // Rotation around the center of the printed face; the editor stays upright.
+  faceRotation?: Partial<Record<"front" | "back", 180>>;
   panels: Rect[];
   glue: Rect[];
   lines: Line[];
@@ -300,6 +319,246 @@ function paperBagNet({ width: W, height: H, depth: D }: Size): Net {
     ),
   };
 }
+function closedOutline(
+  points: [number, number][],
+  folds: Segment[] = [],
+): Line[] {
+  return lines(
+    points.map(([x, y], index) => {
+      const [nextX, nextY] = points[(index + 1) % points.length];
+      return [x, y, nextX, nextY];
+    }),
+    folds,
+  );
+}
+function giftTrayNet({ width, depth, height: wall }: Size): Net {
+  const left = wall;
+  const right = left + width;
+  const top = wall;
+  const bottom = top + depth;
+  const farRight = right + wall;
+  const farBottom = bottom + wall;
+  const tab = Math.min(12, wall * 0.6);
+  return {
+    width: farRight,
+    height: farBottom,
+    faces: {
+      front: { x: left, y: bottom, width, height: wall },
+      back: { x: left, y: 0, width, height: wall },
+    },
+    faceRotation: { front: 180 },
+    panels: [
+      { x: left, y: top, width, height: depth },
+      { x: 0, y: top, width: wall, height: depth },
+      { x: right, y: top, width: wall, height: depth },
+    ],
+    glue: [left - tab + 1, right + 1].flatMap((x) =>
+      [3, bottom + 3].map((y) => ({ x, y, width: tab - 2, height: wall - 6 })),
+    ),
+    lines: closedOutline(
+      [
+        [left, 0],
+        [right, 0],
+        [right + tab, 2],
+        [right + tab, top - 2],
+        [right, top],
+        [farRight, top],
+        [farRight, bottom],
+        [right, bottom],
+        [right + tab, bottom + 2],
+        [right + tab, farBottom - 2],
+        [right, farBottom],
+        [left, farBottom],
+        [left - tab, farBottom - 2],
+        [left - tab, bottom + 2],
+        [left, bottom],
+        [0, bottom],
+        [0, top],
+        [left, top],
+        [left - tab, top - 2],
+        [left - tab, 2],
+      ],
+      [
+        [left, top, right, top],
+        [right, top, right, bottom],
+        [right, bottom, left, bottom],
+        [left, bottom, left, top],
+        [left, 0, left, top],
+        [right, 0, right, top],
+        [left, bottom, left, farBottom],
+        [right, bottom, right, farBottom],
+      ],
+    ),
+  };
+}
+function triangleGiftBoxNet({ width: side, height: length }: Size): Net {
+  const seam = 10;
+  const middle = seam + side;
+  const right = middle + side;
+  const farRight = right + side;
+  const tip = middle + side / 2;
+  const top = (Math.sqrt(3) * side) / 2;
+  const bottom = top + length;
+  const farBottom = bottom + top;
+  const tab = Math.min(9, side / 7);
+  // The 30-degree bevel leaves space for the adjacent flap at each 60-degree corner.
+  const bevel = Math.sqrt(3) * tab;
+  const endEdge = (y: number, direction: -1 | 1): [number, number][] => [
+    [seam, y],
+    [seam + bevel, y + direction * tab],
+    [middle - bevel, y + direction * tab],
+    [middle, y],
+    [tip, y + direction * top],
+    [right, y],
+    [right + bevel, y + direction * tab],
+    [farRight - bevel, y + direction * tab],
+    [farRight, y],
+  ];
+  return {
+    width: farRight,
+    height: farBottom,
+    faces: {
+      front: { x: seam, y: top, width: side, height: length },
+      back: { x: right, y: top, width: side, height: length },
+    },
+    panels: [{ x: middle, y: top, width: side, height: length }],
+    glue: [
+      { x: 0, y: top, width: seam, height: length },
+      ...[seam + bevel, right + bevel].flatMap((x) =>
+        [top - tab + 0.5, bottom + 0.5].map((y) => ({
+          x,
+          y,
+          width: side - 2 * bevel,
+          height: tab - 1,
+        })),
+      ),
+    ],
+    lines: closedOutline(
+      [
+        [0, top],
+        ...endEdge(top, -1),
+        ...endEdge(bottom, 1).reverse(),
+        [0, bottom],
+      ],
+      [
+        [seam, top, seam, bottom],
+        [middle, top, middle, bottom],
+        [right, top, right, bottom],
+        [seam, top, middle, top],
+        [middle, top, right, top],
+        [right, top, farRight, top],
+        [seam, bottom, middle, bottom],
+        [middle, bottom, right, bottom],
+        [right, bottom, farRight, bottom],
+      ],
+    ),
+  };
+}
+function cornerBookmarkNet({ width: side }: Size): Net {
+  const tab = 8;
+  const artwork = { y: side * 0.51, width: side * 0.45, height: side * 0.44 };
+  return {
+    width: side * 2,
+    height: side + tab,
+    faces: {
+      front: { x: side * 1.03, ...artwork },
+      back: { x: side * 0.52, ...artwork },
+    },
+    panels: [],
+    glue: [
+      {
+        x: side + tab + 1,
+        y: side + 1,
+        width: side - 2 * (tab + 1),
+        height: tab - 2,
+      },
+    ],
+    lines: closedOutline(
+      [
+        [side, 0],
+        [2 * side, side],
+        [2 * side - tab, side + tab],
+        [side + tab, side + tab],
+        [side, side],
+        [0, side],
+      ],
+      [
+        [side, 0, side, side],
+        [side, side, 2 * side, side],
+      ],
+    ),
+  };
+}
+function photoStripNet({ width, height }: Size): Net {
+  const gutter = 4;
+  const totalHeight = 2 * height + gutter;
+  return {
+    width,
+    height: totalHeight,
+    faces: {
+      front: { x: 0, y: 0, width, height },
+      back: { x: 0, y: height + gutter, width, height },
+    },
+    panels: [],
+    glue: [],
+    lines: closedOutline([
+      [0, 0],
+      [width, 0],
+      [width, totalHeight],
+      [0, totalHeight],
+    ]),
+  };
+}
+function placeCardNet({ width, height }: Size): Net {
+  const totalHeight = 2 * height;
+  return {
+    width,
+    height: totalHeight,
+    faces: {
+      front: { x: 0, y: height, width, height },
+      back: { x: 0, y: 0, width, height },
+    },
+    faceRotation: { back: 180 },
+    panels: [],
+    glue: [],
+    lines: closedOutline(
+      [
+        [0, 0],
+        [width, 0],
+        [width, totalHeight],
+        [0, totalHeight],
+      ],
+      [[0, height, width, height]],
+    ),
+  };
+}
+function pennantNet({ width, height }: Size): Net {
+  const artwork = {
+    x: width * 0.25,
+    width: width * 0.5,
+    height: height * 0.36,
+  };
+  return {
+    width,
+    height: 2 * height,
+    faces: {
+      front: { ...artwork, y: height * 1.1 },
+      back: { ...artwork, y: height * 0.54 },
+    },
+    faceRotation: { back: 180 },
+    panels: [],
+    glue: [],
+    lines: closedOutline(
+      [
+        [width / 2, 0],
+        [width, height],
+        [width / 2, 2 * height],
+        [0, height],
+      ],
+      [[0, height, width, height]],
+    ),
+  };
+}
 export const ASSEMBLY: Record<
   TemplateKind,
   { en: string; ko: string; pdf: string }
@@ -333,6 +592,36 @@ export const ASSEMBLY: Record<
     en: "Glue the side seam, fold the rim inward and glue. Fold small bottom flaps in, then the marked front flap. Glue its printed area and fold the back flap onto it. No handles.",
     ko: "옆 탭을 붙이고 윗단을 안으로 접어 붙이세요. 바닥의 작은 날개와 접착 표시가 있는 앞 날개를 차례로 접으세요. 표시한 인쇄면에 풀을 바르고 뒷 날개를 겹쳐 붙이세요. 손잡이는 없어요.",
     pdf: "Glue seam and rim. Fold small base flaps, then front; glue marked print to blank back flap.",
+  },
+  giftTray: {
+    en: "With the print outside, raise the four walls. Fold the marked tabs in and glue them to the inside of the short walls.",
+    ko: "인쇄면이 바깥으로 오게 네 벽을 세우세요. 빗금 친 탭을 안으로 접어 짧은 벽 안쪽에 붙이세요.",
+    pdf: "Raise walls with print out. Glue marked tabs inside short walls.",
+  },
+  triangleGiftBox: {
+    en: "Fold the three long panels with the print outside and glue the seam. Fold the small end tabs inward. Glue the printed tabs and press each blank-backed triangle onto them.",
+    ko: "인쇄면이 바깥으로 오게 긴 면 세 개를 접고 옆 탭을 붙이세요. 양끝의 작은 탭을 안으로 접은 뒤 빗금에 풀을 발라 삼각 덮개를 붙이세요.",
+    pdf: "Glue long seam. Fold end tabs in, glue marked sides, then close triangles.",
+  },
+  cornerBookmark: {
+    en: "Fold the glued tab in and fold the two triangles back to back, with print outside. Slide a page corner into the open diagonal.",
+    ko: "빗금 친 탭을 안으로 접고, 인쇄면이 바깥으로 오게 삼각형 두 장을 겹쳐 붙이세요. 열린 대각선에 책장 모서리를 끼우세요.",
+    pdf: "Fold tab in. Glue triangles print out. Leave diagonal open.",
+  },
+  photoStrip: {
+    en: "Cut around the outside. Keep the two photos together on the strip.",
+    ko: "바깥 테두리를 자르세요. 사진 두 칸을 한 줄로 이어 둡니다.",
+    pdf: "Cut around the outside to keep both photos together.",
+  },
+  placeCard: {
+    en: "Cut the outline. Fold along the middle with the print facing out and stand it on the table.",
+    ko: "테두리를 자르고 인쇄면이 바깥으로 오게 가운데를 접어 테이블에 세우세요.",
+    pdf: "Fold center with print outside. Stand the card on the table.",
+  },
+  pennant: {
+    en: "Cut the diamond. Fold it over a string with the print outside, then glue the blank backs together.",
+    ko: "마름모 테두리를 자르세요. 가운데에 끈을 대고 인쇄면이 바깥으로 오게 접어 빈 뒷면끼리 붙이세요.",
+    pdf: "Fold print out over string. Glue the blank backs together.",
   },
 };
 export type TemplateSpec = {
@@ -418,6 +707,72 @@ export const TEMPLATES: Record<TemplateKind, TemplateSpec> = {
     ],
     defaults: { width: 70, height: 100, depth: 0 },
     net: cardNet,
+  },
+  giftTray: {
+    dims: ["width", "depth", "height"],
+    limits: { width: [55, 110], depth: [40, 80], height: [18, 32] },
+    presets: [
+      { width: 65, depth: 45, height: 20 },
+      { width: 85, depth: 60, height: 24 },
+      { width: 110, depth: 80, height: 30 },
+    ],
+    defaults: { width: 85, depth: 60, height: 24 },
+    net: giftTrayNet,
+  },
+  triangleGiftBox: {
+    dims: ["width", "height"],
+    limits: { width: [30, 55], height: [45, 100] },
+    presets: [
+      { width: 35, height: 55, depth: 0 },
+      { width: 45, height: 70, depth: 0 },
+      { width: 55, height: 90, depth: 0 },
+    ],
+    defaults: { width: 45, height: 70, depth: 0 },
+    net: triangleGiftBoxNet,
+  },
+  cornerBookmark: {
+    dims: ["width"],
+    limits: { width: [40, 68] },
+    presets: [
+      { width: 42, height: 0, depth: 0 },
+      { width: 52, height: 0, depth: 0 },
+      { width: 64, height: 0, depth: 0 },
+    ],
+    defaults: { width: 52, height: 0, depth: 0 },
+    net: cornerBookmarkNet,
+  },
+  photoStrip: {
+    dims: ["width", "height"],
+    limits: { width: [30, 70], height: [35, 95] },
+    presets: [
+      { width: 36, height: 42, depth: 0 },
+      { width: 45, height: 55, depth: 0 },
+      { width: 60, height: 70, depth: 0 },
+    ],
+    defaults: { width: 45, height: 55, depth: 0 },
+    net: photoStripNet,
+  },
+  placeCard: {
+    dims: ["width", "height"],
+    limits: { width: [55, 105], height: [28, 60] },
+    presets: [
+      { width: 65, height: 32, depth: 0 },
+      { width: 85, height: 45, depth: 0 },
+      { width: 100, height: 55, depth: 0 },
+    ],
+    defaults: { width: 85, height: 45, depth: 0 },
+    net: placeCardNet,
+  },
+  pennant: {
+    dims: ["width", "height"],
+    limits: { width: [60, 115], height: [48, 95] },
+    presets: [
+      { width: 60, height: 48, depth: 0 },
+      { width: 80, height: 62, depth: 0 },
+      { width: 105, height: 85, depth: 0 },
+    ],
+    defaults: { width: 80, height: 62, depth: 0 },
+    net: pennantNet,
   },
 };
 // The smallest envelope preset whose inner space holds a folded card.

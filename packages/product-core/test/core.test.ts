@@ -182,7 +182,15 @@ test("text rejects unsupported glyphs and measured overflow", () => {
     "width",
   );
 });
-test("six free templates include fold-and-glue tag, bookmark and handleless bag", () => {
+const addedTemplates = [
+  "giftTray",
+  "triangleGiftBox",
+  "cornerBookmark",
+  "photoStrip",
+  "placeCard",
+  "pennant",
+];
+test("the free catalog includes the six originals followed by the new templates", () => {
   assert.deepEqual(TEMPLATE_KINDS, [
     "envelope",
     "tuckBox",
@@ -190,6 +198,7 @@ test("six free templates include fold-and-glue tag, bookmark and handleless bag"
     "giftTag",
     "bookmark",
     "paperBag",
+    ...addedTemplates,
   ]);
   for (const kind of ["giftTag", "bookmark"] as const) {
     const p = createProject("fold", kind),
@@ -206,11 +215,36 @@ test("six free templates include fold-and-glue tag, bookmark and handleless bag"
   assert.ok(g.glue.length >= 3);
   assertClosed(g.lines);
 });
+test("the new templates have the intended fold, glue and artwork arrangement", () => {
+  const tray = net(createProject("tray", "giftTray"));
+  assert.deepEqual([tray.width, tray.height, tray.glue.length], [133, 108, 4]);
+  assert.equal(tray.faceRotation?.front, 180);
+
+  const box = net(createProject("box", "triangleGiftBox"));
+  assert.equal(box.width, 145);
+  assert.ok(Math.abs(box.height - (70 + Math.sqrt(3) * 45)) < 0.001);
+  assert.equal(box.glue.length, 5);
+
+  const corner = net(createProject("corner", "cornerBookmark"));
+  assert.equal(corner.glue.length, 1);
+  assert.ok(corner.faces.front.x > 52 && corner.faces.back.x < 52);
+
+  const strip = net(createProject("strip", "photoStrip"));
+  assert.equal(strip.lines.filter((line) => line.kind === "fold").length, 0);
+  assert.equal(strip.faces.back.y - strip.faces.front.height, 4);
+
+  for (const kind of ["placeCard", "pennant"] as const) {
+    const g = net(createProject("fold", kind));
+    assert.equal(g.faceRotation?.back, 180);
+    assert.equal(g.lines.filter((line) => line.kind === "fold").length, 1);
+    assert.equal(g.glue.length, 0);
+  }
+});
 test("every template has closed cuts and repeat placements including labels stay on paper", () => {
   for (const kind of TEMPLATE_KINDS) {
     const spec = TEMPLATES[kind];
     for (const width of spec.limits.width!)
-      for (const height of spec.limits.height!)
+      for (const height of spec.limits.height ?? [0])
         for (const depth of spec.limits.depth ?? [0]) {
           const p = { ...createProject("limits", kind), width, height, depth };
           const g = net(p);
@@ -224,6 +258,8 @@ test("every template has closed cuts and repeat placements including labels stay
                 x >= 0 && x <= g.width && y >= 0 && y <= g.height,
                 kind,
               );
+          if (addedTemplates.includes(kind))
+            assert.equal(sizeError(p), null, kind);
           if (sizeError(p)) continue;
           for (const paper of ["A4", "Letter"] as const) {
             const l = layout(p, paper, true);

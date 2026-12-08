@@ -25,29 +25,47 @@ async def run(page, output, url='http://localhost:8087'):
     await page.get_by_role('heading',name='Your little paper studio').wait_for()
     assert await page.get_by_test_id('ad-banner').count()==1
     await snap('home-en')
-    for name in ['Envelope','Gift box','Folded card','Gift tag','Bookmark','Paper bag']:
-        await button(re.compile('^'+name+' [0-9]'))
-        await page.get_by_role('heading',name='Make it yours').wait_for()
-        assert await page.get_by_test_id('ad-banner').count()==0
-        await page.get_by_role('textbox',name='Front A short note').fill('Front '+name)
-        # Select an asymmetric photo through the actual browser file chooser.
-        photo_data=await page.evaluate("""()=>{const c=document.createElement('canvas');c.width=120;c.height=180;const x=c.getContext('2d');x.fillStyle='#ce5848';x.fillRect(0,0,120,90);x.fillStyle='#246a9c';x.fillRect(0,90,120,90);x.fillStyle='white';x.font='24px sans-serif';x.fillText('TOP',30,35);return c.toDataURL('image/jpeg').split(',')[1]}""")
-        photo=output/'photo.jpg';photo.write_bytes(base64.b64decode(photo_data))
+    original_templates = ['Envelope', 'Gift box', 'Folded card', 'Gift tag', 'Bookmark', 'Paper bag']
+    added_templates = ['Gift tray', 'Triangle gift box', 'Corner bookmark',
+                       'Two-photo strip', 'Folded place card', 'Triangle bunting']
+    photo_data = await page.evaluate("""()=>{const c=document.createElement('canvas');c.width=120;c.height=180;const x=c.getContext('2d');x.fillStyle='#ce5848';x.fillRect(0,0,120,90);x.fillStyle='#246a9c';x.fillRect(0,90,120,90);x.fillStyle='white';x.font='24px sans-serif';x.fillText('TOP',30,35);return c.toDataURL('image/jpeg').split(',')[1]}""")
+    photo = output / 'photo.jpg'
+    photo.write_bytes(base64.b64decode(photo_data))
+
+    async def choose_photo():
         async with page.expect_file_chooser() as chooser:
             await button('Choose photo')
         await (await chooser.value).set_files(str(photo))
-        await page.get_by_role('button',name='Remove photo',exact=True).wait_for()
+        await page.get_by_role('button', name='Remove photo', exact=True).wait_for()
+
+    for name in original_templates + added_templates:
+        slug = name.lower().replace(' ', '-')
+        upper, lower = ('Upper photo', 'Lower photo') if name == 'Two-photo strip' else ('Front', 'Back')
+        narrow = name == 'Corner bookmark'
+        await button(re.compile('^'+name+' [0-9]'))
+        await page.get_by_role('heading',name='Make it yours').wait_for()
+        assert await page.get_by_test_id('ad-banner').count()==0
+        front_note = 'Hi' if name in added_templates else 'Front ' + name
+        await page.get_by_role('textbox',name=f'{upper} A short note').fill(front_note)
+        if name == 'Folded place card':
+            await page.get_by_role('textbox', name='Width mm').fill('95')
+            await page.get_by_role('textbox', name='Folded height mm').fill('28')
+        await choose_photo()
         await page.get_by_role('button',name='Zoom increase',exact=True).click()
-        await snap(name.lower().replace(' ','-')+'-editor')
+        await snap(slug+'-editor')
         # The face button and navigation are both named Back; select its visible label.
-        await page.get_by_role('button',name='Back',exact=True).last.click()
-        await page.get_by_role('textbox',name='Back A short note').fill('작은 선물')
+        await page.get_by_role('button',name=lower,exact=True).last.click()
+        await page.get_by_role('textbox',name=f'{lower} A short note').fill('봄' if narrow else '작은 선물')
+        if name in added_templates:
+            await choose_photo()
+            await snap(slug+'-reverse-editor')
         await button('Check print layout')
         await page.get_by_role('heading',name='Check print layout').wait_for()
         assert await page.get_by_test_id('ad-banner').count()==0
-        await button('Repeat to fill page',exact=False)
+        if await page.get_by_role('button', name='Repeat to fill page', exact=True).count():
+            await button('Repeat to fill page')
         await button('Letter',exact=False)
-        await snap(name.lower().replace(' ','-')+'-layout')
+        await snap(slug+'-layout')
         await button('Create PDF')
         await page.get_by_role('heading',name='Your PDF is ready').wait_for(timeout=30000)
         assert await page.get_by_test_id('ad-banner').count()==0
@@ -58,6 +76,15 @@ async def run(page, output, url='http://localhost:8087'):
         await button('Back')
         await button('Back')
         await record('template-'+name)
+    await page.reload(wait_until='networkidle')
+    await button('My drafts')
+    await page.get_by_text(re.compile('^Two-photo strip ·')).click()
+    assert await page.get_by_role('textbox', name='Upper photo A short note').input_value() == 'Hi'
+    await button('Lower photo')
+    assert await page.get_by_role('textbox', name='Lower photo A short note').input_value() == '작은 선물'
+    assert await page.get_by_role('button', name='Remove photo', exact=True).count() == 1
+    await record('new-template-restored')
+    await button('Back')
     await button('My drafts')
     await page.get_by_text('Legacy envelope',exact=True).click()
     await page.get_by_role('textbox',name='Front A short note').wait_for()
@@ -107,7 +134,7 @@ async def run(page, output, url='http://localhost:8087'):
     # RN Web fonts are numeric pixels; increase text at the runtime boundary for large-text QA.
     await page.add_style_tag(content='[dir="auto"] {font-size:150% !important; line-height:1.5 !important;}')
     await snap('home-ko-small-large-text')
-    await button(re.compile('^책갈피 [0-9]'))
+    await button(re.compile('^삼각 가랜드 [0-9]'))
     await page.get_by_role('textbox',name='앞면 짧은 문구').fill('작은 선물')
     await page.get_by_role('textbox',name='앞면 짧은 문구').scroll_into_view_if_needed()
     await snap('editor-ko-small-large-text')

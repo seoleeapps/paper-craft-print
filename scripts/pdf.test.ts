@@ -15,8 +15,8 @@ test("A4 and Letter PDF physical dimensions and embedded Korean text for every t
   for (const kind of TEMPLATE_KINDS)
     for (const paper of ["A4", "Letter"] as const) {
       const p = createProject("qa", kind);
-      p.front.text = "작은 선물";
-      p.back.text = "Made with love";
+      p.front.text = kind === "cornerBookmark" ? "봄" : "작은 선물";
+      p.back.text = kind === "cornerBookmark" ? "Hi" : "Made with love";
       const bytes = await makePDF(p, paper, true, { font });
       const doc = await PDFDocument.load(bytes);
       const size = doc.getPages()[0].getSize();

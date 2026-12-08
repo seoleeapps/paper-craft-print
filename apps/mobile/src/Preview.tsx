@@ -40,7 +40,13 @@ function PatternFill({
     </>
   );
 }
-function Net({ project: p }: { project: CraftProject }) {
+function Net({
+  project: p,
+  upright = false,
+}: {
+  project: CraftProject;
+  upright?: boolean;
+}) {
   const g = net(p),
     clip = (face: "front" | "back") => `${p.kind}-${face}`;
   return (
@@ -59,41 +65,47 @@ function Net({ project: p }: { project: CraftProject }) {
         const r = g.faces[face],
           f = p[face],
           c = f.photo ? photoCrop(f.photo, r.width, r.height) : null;
+        const angle = upright ? 0 : (g.faceRotation?.[face] ?? 0);
         return (
           <G key={face} clipPath={`url(#${clip(face)})`}>
-            {f.photo && c ? (
-              <Image
-                href={{ uri: f.photo.uri }}
-                x={r.x - (c.x * r.width) / c.width}
-                y={r.y - (c.y * r.height) / c.height}
-                width={(f.photo.width * r.width) / c.width}
-                height={(f.photo.height * r.height) / c.height}
-                preserveAspectRatio="none"
-              />
-            ) : (
-              <PatternFill project={p} r={r} />
-            )}
-            {f.text ? (
-              <>
-                <Rect
-                  x={r.x + 3}
-                  y={r.y + r.height - 15}
-                  width={r.width - 6}
-                  height="12"
-                  fill="white"
+            {!c && <PatternFill project={p} r={r} />}
+            <G
+              rotation={angle}
+              originX={r.x + r.width / 2}
+              originY={r.y + r.height / 2}
+            >
+              {f.photo && c && (
+                <Image
+                  href={{ uri: f.photo.uri }}
+                  x={r.x - (c.x * r.width) / c.width}
+                  y={r.y - (c.y * r.height) / c.height}
+                  width={(f.photo.width * r.width) / c.width}
+                  height={(f.photo.height * r.height) / c.height}
+                  preserveAspectRatio="none"
                 />
-                <SvgText
-                  x={r.x + r.width / 2}
-                  y={r.y + r.height - 7}
-                  fontFamily="CraftSans"
-                  fontSize={11 / MM}
-                  textAnchor="middle"
-                  fill="#2e4040"
-                >
-                  {f.text}
-                </SvgText>
-              </>
-            ) : null}
+              )}
+              {f.text ? (
+                <>
+                  <Rect
+                    x={r.x + 3}
+                    y={r.y + r.height - 15}
+                    width={r.width - 6}
+                    height="12"
+                    fill="white"
+                  />
+                  <SvgText
+                    x={r.x + r.width / 2}
+                    y={r.y + r.height - 7}
+                    fontFamily="CraftSans"
+                    fontSize={11 / MM}
+                    textAnchor="middle"
+                    fill="#2e4040"
+                  >
+                    {f.text}
+                  </SvgText>
+                </>
+              ) : null}
+            </G>
           </G>
         );
       })}
@@ -165,7 +177,7 @@ export function Preview({
           </ClipPath>
         </Defs>
         <G clipPath={faceOnly ? "url(#preview-face-bounds)" : undefined}>
-          <Net project={project} />
+          <Net project={project} upright={Boolean(faceOnly)} />
         </G>
       </Svg>
       {!faceOnly && !compact ? (
