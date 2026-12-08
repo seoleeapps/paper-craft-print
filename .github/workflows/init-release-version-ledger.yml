@@ -1,0 +1,17 @@
+name: Initialize Release Version Ledger
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run: {type: boolean, default: true}
+      play_readback_base64: {type: string, required: true}
+
+permissions:
+  contents: write
+
+jobs:
+  ledger:
+    uses: seorilabs/.github/.github/workflows/init-release-version-ledger.yml@main
+    with:
+      dry_run: ${{ inputs.dry_run }}
+      play_readback_base64: ${{ inputs.play_readback_base64 }}

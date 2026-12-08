@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Signed AAB and QA APK build; never accesses devices or uploads artifacts.
 
-Requires CRAFT_DEVELOPMENT_EVIDENCE and SEORILABS_POLICY_ROOT. Ads default to test.
+Requires an exact release tag, CRAFT_DEVELOPMENT_EVIDENCE and SEORILABS_POLICY_ROOT.
+Ads default to test.
 Set BUNDLETOOL_JAR for direct packaged AAB manifest verification.
 """
 import argparse
@@ -22,7 +23,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE, VERSION, CODE = "com.seoleeapps.papercraftprint", "1.0.0", 1
+PACKAGE = "com.seoleeapps.papercraftprint"
 ABIS = {"arm64-v8a", "armeabi-v7a", "x86_64"}
 KEY_DIR = Path.home() / ".config/seorilabs/play-store/paper-craft-print"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
@@ -95,6 +96,46 @@ def gate(root, env):
     if evidence.read_bytes() != evidence_bytes:
         raise BuildError("Development evidence changed during validation")
     return sha, policy_sha, hashlib.sha256(evidence_bytes).hexdigest()
+
+
+def release_binding(root, env, sha, tag, policy_sha):
+    if not re.fullmatch(r"v(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", tag):
+        raise BuildError("Expected a stable vX.Y.Z release tag")
+    tag_ref = f"refs/tags/{tag}"
+    ledger_ref = "refs/heads/release-version-ledger"
+    local_ledger_ref = "refs/remotes/origin/release-version-ledger"
+    remote = {
+        ref: commit
+        for commit, ref in (line.split() for line in
+                            run(["git", "ls-remote", "--refs", "origin", tag_ref, ledger_ref], cwd=root).splitlines())
+    }
+    tag_object, ledger_sha = run(
+        ["git", "rev-parse", tag_ref, local_ledger_ref], cwd=root,
+    ).splitlines()
+    if remote.get(tag_ref) != tag_object or remote.get(ledger_ref) != ledger_sha:
+        raise BuildError("Local and remote tag or ledger differ; fetch the exact refs")
+    tag_sha = run(["git", "rev-parse", f"{tag_object}^{{commit}}"], cwd=root).strip()
+    if tag_sha != sha:
+        raise BuildError("Build checkout does not match the selected release tag")
+    receipt = run(["git", "cat-file", "tag", tag_object], cwd=root).partition("\n\n")[2]
+    if "seori-release-binding: 1" not in receipt.splitlines():
+        raise BuildError("The release tag is missing its central version receipt")
+    policy = Path(env["SEORILABS_POLICY_ROOT"]).expanduser().resolve()
+    resolver = policy / "scripts/release/resolve-release-version.mjs"
+    resolver_env = {k: v for k, v in env.items() if not k.startswith(("RELEASE_", "JOB_WORKFLOW_"))}
+    with tempfile.TemporaryDirectory(prefix="paper-craft-release-binding-") as temporary:
+        message_file = Path(temporary) / "tag.txt"
+        ledger_file = Path(temporary) / "ledger.json"
+        message_file.write_text(receipt)
+        ledger_file.write_text(run(["git", "show", f"{ledger_sha}:release-version-ledger.json"], cwd=root))
+        return json.loads(run([
+            "node", str(resolver), "--tag", tag, "--event-name", "workflow_dispatch",
+            "--source-sha", sha, "--head-sha", sha, "--local-tag-sha", tag_sha,
+            "--tag-message-file", str(message_file), "--ledger-file", str(ledger_file),
+            "--called-workflow-repository", "seorilabs/.github",
+            "--called-workflow-ref", "refs/heads/main", "--called-workflow-sha", policy_sha,
+            "--json",
+        ], cwd=root, env=resolver_env))
 
 
 def advertising_env(root, mode, env):
@@ -173,11 +214,11 @@ def apk_certificates(output):
         output, re.M)}
 
 
-def manifest_identity(text):
+def manifest_identity(text, version, code):
     manifest = ET.fromstring(text)
     identity = {"package": manifest.get("package"), "versionName": manifest.get(ANDROID + "versionName"),
                 "versionCode": manifest.get(ANDROID + "versionCode")}
-    if identity != {"package": PACKAGE, "versionName": VERSION, "versionCode": str(CODE)}:
+    if identity != {"package": PACKAGE, "versionName": version, "versionCode": str(code)}:
         raise BuildError("Built release manifest identity mismatch")
     app = manifest.find("application")
     if app is None or app.get(ANDROID + "debuggable", "false") != "false":
@@ -194,9 +235,12 @@ def artifact_abis(path, prefix):
     return sorted(found)
 
 
-def build(root, mode, env):
+def build(root, mode, tag, env):
     sha, policy_sha, evidence_digest = gate(root, env)
+    binding = release_binding(root, env, sha, tag, policy_sha)
+    version, code = binding["versionName"], binding["androidVersionCode"]
     env = advertising_env(root, mode, env)
+    env.update({"CRAFT_VERSION_NAME": version, "CRAFT_VERSION_CODE": str(code)})
     studio_java = Path("/Applications/Android Studio.app/Contents/jbr/Contents/Home")
     if not env.get("JAVA_HOME") and studio_java.is_dir():
         env["JAVA_HOME"] = str(studio_java)
@@ -215,7 +259,7 @@ def build(root, mode, env):
     if fingerprint(key_pem) != expected_cert:
         raise BuildError("Upload certificate does not match the registered identity")
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    output = root / "artifacts/android" / f"{VERSION}-{sha[:12]}-{mode}-{stamp}-{uuid.uuid4().hex[:8]}"
+    output = root / "artifacts/android" / f"{version}-{sha[:12]}-{mode}-{stamp}-{uuid.uuid4().hex[:8]}"
     output.mkdir(parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix="paper-craft-android-") as temporary:
         stage = Path(temporary)
@@ -229,21 +273,21 @@ def build(root, mode, env):
         mobile = source / "apps/mobile"
         config = json.loads(run(["npx", "--no-install", "expo", "config", "--json"], cwd=mobile, env=env))
         android = config.get("android", {})
-        if config.get("version") != VERSION or android.get("package") != PACKAGE or android.get("versionCode") != CODE:
-            raise BuildError("Expo configuration does not match approved 1.0.0 (1)")
+        if config.get("version") != version or android.get("package") != PACKAGE or android.get("versionCode") != code:
+            raise BuildError("Expo configuration does not match the approved release binding")
         run(["npx", "--no-install", "expo", "prebuild", "--platform", "android", "--no-install"],
             cwd=mobile, env=env, log=output / "prebuild.log")
         init = stage / "signing.gradle"
         init.write_text(SIGNING_INIT)
         native = mobile / "android"
-        print(f"Building {VERSION} ({CODE}), {mode} ads, three native ABIs", flush=True)
+        print(f"Building {version} ({code}), {mode} ads, three native ABIs", flush=True)
         run(["./gradlew", ":app:bundleRelease", ":app:assembleRelease", "-I", str(init),
              "-PreactNativeArchitectures=" + ",".join(sorted(ABIS)), "--no-daemon", "--no-configuration-cache",
              "--no-build-cache", "--console=plain"], cwd=native, env=signed, log=output / "gradle.log", secrets=secrets)
         # Preserve completed builds even if a later static verification fails.
         # Only build-report.json marks an artifact as an accepted candidate.
-        aab = output / f"paper-craft-print-{VERSION}-{CODE}-{mode}-ads.aab"
-        apk = output / f"paper-craft-print-{VERSION}-{CODE}-{mode}-ads.apk"
+        aab = output / f"paper-craft-print-{version}-{code}-{mode}-ads.aab"
+        apk = output / f"paper-craft-print-{version}-{code}-{mode}-ads.apk"
         shutil.copyfile(native / "app/build/outputs/bundle/release/app-release.aab", aab)
         shutil.copyfile(native / "app/build/outputs/apk/release/app-release.apk", apk)
         signature = run(["jarsigner", "-verify", str(aab)], env=env, log=output / "aab-signature.txt")
@@ -255,18 +299,18 @@ def build(root, mode, env):
             raise BuildError("AAB or APK is not signed with the registered upload key")
         badging = run([str(tools / "aapt2"), "dump", "badging", str(apk)], env=env, log=output / "apk-manifest.txt")
         package_line = next((line for line in badging.splitlines() if line.startswith("package: ")), "")
-        if any(token not in package_line for token in (f"name='{PACKAGE}'", f"versionCode='{CODE}'", f"versionName='{VERSION}'")):
+        if any(token not in package_line for token in (f"name='{PACKAGE}'", f"versionCode='{code}'", f"versionName='{version}'")):
             raise BuildError("Packaged APK identity mismatch")
         manifests = list((native / "app/build/intermediates/merged_manifests/release").rglob("AndroidManifest.xml"))
         if len(manifests) != 1:
             raise BuildError("Expected one merged release manifest")
-        identity = manifest_identity(manifests[0].read_text())
+        identity = manifest_identity(manifests[0].read_text(), version, code)
         shutil.copyfile(manifests[0], output / "merged-release-manifest.xml")
         direct_aab = "unrun: set BUNDLETOOL_JAR for direct AAB manifest readback"
         if env.get("BUNDLETOOL_JAR"):
             text = run(["java", "-jar", str(Path(env["BUNDLETOOL_JAR"]).expanduser()), "dump", "manifest",
                         "--bundle=" + str(aab), "--module=base"], env=env)
-            manifest_identity(text)
+            manifest_identity(text, version, code)
             (output / "aab-manifest.xml").write_text(text)
             direct_aab = "pass"
         artifacts = []
@@ -277,6 +321,7 @@ def build(root, mode, env):
         if clean_head(root) != sha:
             raise BuildError("Checkout changed during build; artifacts are not accepted as a candidate")
         report = {"status": "built-and-statically-verified", "revision": sha, "policyRevision": policy_sha,
+                  "releaseBinding": binding,
                   "developmentEvidenceSha256": evidence_digest, "adMode": mode, "identity": identity,
                   "aabManifestReadback": direct_aab, "artifacts": artifacts,
                   "nativeRuntimeQa": "unrun", "upload": "unrun", "publicLive": False}
@@ -286,12 +331,13 @@ def build(root, mode, env):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tag", required=True)
     parser.add_argument("--ad-mode", choices=("test", "production"), default=os.environ.get("CRAFT_AD_MODE", "test"))
     args = parser.parse_args()
     if args.ad_mode not in ("test", "production"):
         parser.error("CRAFT_AD_MODE must be test or production")
     try:
-        build(ROOT, args.ad_mode, os.environ.copy())
+        build(ROOT, args.ad_mode, args.tag, os.environ.copy())
     except BuildError as error:
         print(f"Android build stopped: {error}", file=sys.stderr)
         return 1

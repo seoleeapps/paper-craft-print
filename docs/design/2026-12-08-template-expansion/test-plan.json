@@ -1,17 +1,26 @@
 {
   "schemaVersion": 1,
-  "level": "L1",
+  "level": "L3",
   "baseline": "v1.0.0",
   "changedFeatures": ["templates", "editing", "preview", "pdf", "locale"],
   "environments": ["dev"],
   "redesign": false,
-  "foundationRerun": false,
+  "foundationRerun": true,
   "floorOverrides": [
     {
       "rule": "foundation",
       "featureId": "pdf",
       "reason": "전개도에 맞춘 사진과 문구의 회전만 변경한다. 실제 RN Web과 생성 PDF에서 치수, 배치와 방향을 검증한다."
+    },
+    {
+      "rule": "foundation",
+      "featureId": "ads",
+      "reason": "앱 구성에서는 태그 버전과 버전 코드만 주입한다. 기존 광고 SDK와 운영 식별자를 대조하고 개발 환경에서 동의와 광고 실패 뒤 무료 출력 흐름을 실행한다."
     }
   ],
-  "release": null
+  "release": {
+    "markets": ["google-play"],
+    "until": "public",
+    "rollout": 1
+  }
 }
