@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "level": "L1",
+  "baseline": "v1.0.0",
+  "changedFeatures": ["templates", "editing", "preview", "pdf", "locale"],
+  "environments": ["dev"],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [
+    {
+      "rule": "foundation",
+      "featureId": "pdf",
+      "reason": "전개도에 맞춘 사진과 문구의 회전만 변경한다. 실제 RN Web과 생성 PDF에서 치수, 배치와 방향을 검증한다."
+    }
+  ],
+  "release": null
+}

@@ -61,11 +61,25 @@ const words = {
       giftTag: "Gift tag",
       bookmark: "Bookmark",
       paperBag: "Paper bag",
+      giftTray: "Gift tray",
+      triangleGiftBox: "Triangle gift box",
+      cornerBookmark: "Corner bookmark",
+      photoStrip: "Two-photo strip",
+      placeCard: "Folded place card",
+      pennant: "Triangle bunting",
     },
     fitsEnvelope: "Fits the envelope",
     noEnvelope: "Larger than every envelope preset.",
     blankInside: "The inside stays blank for a handwritten message.",
     dims: { width: "Width", height: "Height", depth: "Depth" },
+    templateDims: {
+      giftTray: { height: "Wall height" },
+      triangleGiftBox: { width: "Triangle side", height: "Box length" },
+      cornerBookmark: { width: "Corner side" },
+      photoStrip: { height: "Photo height" },
+      placeCard: { height: "Folded height" },
+      pennant: { height: "Triangle height" },
+    },
     range: "Enter a size within the shown range.",
     tooBig: "This size does not fit on A4 and Letter paper. Make it smaller.",
     title: "Your little paper studio",
@@ -76,6 +90,7 @@ const words = {
     edit: "Make it yours",
     front: "Front",
     backFace: "Back",
+    stripFaces: { front: "Upper photo", back: "Lower photo" },
     size: "Size · mm",
     text: "A short note",
     photo: "Choose photo",
@@ -131,11 +146,25 @@ const words = {
       giftTag: "선물 태그",
       bookmark: "책갈피",
       paperBag: "종이 쇼핑백",
+      giftTray: "선물 트레이",
+      triangleGiftBox: "삼각 선물 상자",
+      cornerBookmark: "코너 책갈피",
+      photoStrip: "2칸 포토 스트립",
+      placeCard: "접이식 이름표",
+      pennant: "삼각 가랜드",
     },
     fitsEnvelope: "이 크기에 맞는 봉투",
     noEnvelope: "기본 봉투보다 커요.",
     blankInside: "안쪽은 손글씨를 위해 비워 둬요.",
     dims: { width: "폭", height: "높이", depth: "깊이" },
+    templateDims: {
+      giftTray: { height: "벽 높이" },
+      triangleGiftBox: { width: "삼각형 한 변", height: "상자 길이" },
+      cornerBookmark: { width: "코너 한 변" },
+      photoStrip: { height: "사진 칸 높이" },
+      placeCard: { height: "접은 높이" },
+      pennant: { height: "삼각형 높이" },
+    },
     range: "허용 범위의 크기를 입력해 주세요.",
     tooBig: "이 크기는 A4·Letter 종이에 들어가지 않아요. 크기를 줄여 주세요.",
     title: "나만의 작은 종이 작업실",
@@ -146,6 +175,7 @@ const words = {
     edit: "나만의 작품 꾸미기",
     front: "앞면",
     backFace: "뒷면",
+    stripFaces: { front: "위 사진", back: "아래 사진" },
     size: "크기 · mm",
     text: "짧은 문구",
     photo: "사진 선택",
@@ -298,6 +328,14 @@ export default function App() {
     return () => sub.remove();
   }, []);
   const t = words[lang];
+  const dimensionOverrides: Partial<
+    Record<TemplateKind, Partial<Record<Dimension, string>>>
+  > = t.templateDims;
+  const dims = p ? { ...t.dims, ...dimensionOverrides[p.kind] } : t.dims;
+  const faceLabels =
+    p?.kind === "photoStrip"
+      ? t.stripFaces
+      : { front: t.front, back: t.backFace };
   const report = (e: unknown) => {
     const raw = e instanceof Error ? e.message : "";
     setError(
@@ -663,11 +701,11 @@ export default function App() {
                 <View style={s.row}>
                   <Button onPress={() => setFace("front")}>
                     {face === "front" ? "● " : ""}
-                    {t.front}
+                    {faceLabels.front}
                   </Button>
                   <Button onPress={() => setFace("back")}>
                     {face === "back" ? "● " : ""}
-                    {t.backFace}
+                    {faceLabels.back}
                   </Button>
                 </View>
                 <Preview project={p} faceOnly={face} />
@@ -693,7 +731,7 @@ export default function App() {
                   {TEMPLATES[p.kind].dims.map((key) => (
                     <View key={key} style={{ flex: 1 }}>
                       <Text style={s.sub}>
-                        {t.dims[key]} {TEMPLATES[p.kind].limits[key]!.join("–")}
+                        {dims[key]} {TEMPLATES[p.kind].limits[key]!.join("–")}
                       </Text>
                       <TextInput
                         ref={(input) => {
@@ -701,7 +739,7 @@ export default function App() {
                         }}
                         onFocus={() => focusInput(key)}
                         onBlur={() => blurInput(key)}
-                        accessibilityLabel={`${t.dims[key]} mm`}
+                        accessibilityLabel={`${dims[key]} mm`}
                         style={s.input}
                         value={dimensions[key]}
                         keyboardType="decimal-pad"
@@ -740,7 +778,7 @@ export default function App() {
                   }}
                   onFocus={() => focusInput("note")}
                   onBlur={() => blurInput("note")}
-                  accessibilityLabel={`${face === "front" ? t.front : t.backFace} ${t.text}`}
+                  accessibilityLabel={`${faceLabels[face]} ${t.text}`}
                   placeholder={t.note}
                   maxLength={30}
                   style={s.input}

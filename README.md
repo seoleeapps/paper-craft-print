@@ -1,6 +1,6 @@
 # Paper Craft Print
 
-성인 취미 사용자의 사진과 짧은 문구로 봉투·선물 상자·접이식 카드 도안을 만들고 A4·Letter PDF를 저장·공유·인쇄하는 Android 앱입니다.
+성인 취미 사용자의 사진과 짧은 문구로 봉투, 선물 상자, 접이식 이름표 등 12종의 종이도안을 만들고 A4·Letter PDF를 저장·공유·인쇄하는 Android 앱입니다.
 
 ```sh
 npm ci
@@ -25,4 +25,4 @@ adb -s DEVICE_SERIAL shell am start -n com.seoleeapps.papercraftprint/.MainActiv
 
 Google Play 1.0.0 무료 공개를 준비합니다. 현재 앱 등록을 마쳤으며 빌드, 내부 테스트, 필수 네이티브 검수와 심사, 공개는 별도 상태입니다. 최신 상태는 `release/market-launch-state.json`, 상세 범위는 `docs/design/2026-10-21-public-launch/design.md`를 참조하세요. 이전 0.1.0 APK 검수는 현재 후보의 통과 근거가 아닙니다.
 
-개발 검수는 `npm ci`, `npm run check:dev`와 `npm run web -w apps/mobile`를 사용합니다. 실제 App을 실행하는 `scripts/web-journey.py`가 사진, 문구,6종PDF, 저장과재시작,오류와동의변경을확인합니다. 네이티브광고SDK와OS기능은웹대역과구분합니다.
+개발 검수는 `npm ci`, `npm run check:dev`와 `npm run web -w apps/mobile`을 사용합니다. 실제 앱을 실행하는 `scripts/web-journey.py`가 사진, 문구, 12종 PDF, 저장과 재시작, 오류와 동의 변경을 확인합니다. 네이티브 광고 SDK와 OS 기능은 웹 대역과 구분합니다.

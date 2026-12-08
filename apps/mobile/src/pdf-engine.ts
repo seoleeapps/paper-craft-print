@@ -50,6 +50,7 @@ export async function makePDF(
     accent = rgb(0.52, 0.65, 0.63),
     paperColor = rgb(0.96, 0.94, 0.88);
   for (const pos of l.placements) {
+    const pageAngle = l.rotated ? -90 : 0;
     const transform = (x: number, y: number) =>
       l.rotated
         ? { x: (pos.x + g.height - y) * MM, y: (l.height - pos.y - x) * MM }
@@ -79,18 +80,18 @@ export async function makePDF(
         y: a.y,
         width: r.width * MM,
         height: r.height * MM,
-        rotate: degrees(l.rotated ? -90 : 0),
+        rotate: degrees(pageAngle),
         color,
       });
     };
-    const text = (s: string, x: number, y: number, size = 8) => {
+    const text = (s: string, x: number, y: number, size = 8, angle = 0) => {
       const a = transform(x, y);
       page.drawText(s, {
         x: a.x,
         y: a.y,
         font,
         size,
-        rotate: degrees(l.rotated ? -90 : 0),
+        rotate: degrees(pageAngle + angle),
         color: ink,
       });
     };
@@ -111,24 +112,29 @@ export async function makePDF(
       }
     };
     for (const r of g.panels) pattern(r);
-    for (const [index, r] of [g.faces.front, g.faces.back].entries()) {
+    for (const [index, face] of (["front", "back"] as const).entries()) {
+      const r = g.faces[face];
+      const angle = g.faceRotation?.[face] ?? 0;
       if (images[index]) {
         rect(r);
-        const a = transform(r.x, r.y + r.height);
+        const a = angle
+          ? transform(r.x + r.width, r.y)
+          : transform(r.x, r.y + r.height);
         page.drawImage(images[index]!, {
           x: a.x,
           y: a.y,
           width: r.width * MM,
           height: r.height * MM,
-          rotate: degrees(l.rotated ? -90 : 0),
+          rotate: degrees(pageAngle + angle),
         });
       } else pattern(r);
-      const label = index === 0 ? p.front.text : p.back.text;
+      const label = p[face].text;
       if (label) {
+        const labelWidth = font.widthOfTextAtSize(label, 11) / MM;
         rect(
           {
             x: r.x + 3,
-            y: r.y + r.height - 15,
+            y: r.y + (angle ? 3 : r.height - 15),
             width: r.width - 6,
             height: 12,
           },
@@ -136,9 +142,10 @@ export async function makePDF(
         );
         text(
           label,
-          r.x + (r.width - font.widthOfTextAtSize(label, 11) / MM) / 2,
-          r.y + r.height - 7,
+          r.x + (r.width + (angle ? labelWidth : -labelWidth)) / 2,
+          r.y + (angle ? 7 : r.height - 7),
           11,
+          angle,
         );
       }
     }
