@@ -1,0 +1,19 @@
+name: Release Tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_ref: {type: string, required: true}
+      tag: {type: string, required: true}
+      dry_run: {type: boolean, default: true}
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    uses: seorilabs/.github/.github/workflows/release-tag.yml@main
+    with:
+      target_ref: ${{ inputs.target_ref }}
+      tag: ${{ inputs.tag }}
+      dry_run: ${{ inputs.dry_run }}

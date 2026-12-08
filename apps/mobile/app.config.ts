@@ -15,13 +15,13 @@ if (
 const config: ExpoConfig = {
   name: "Paper Craft Print",
   slug: "paper-craft-print",
-  version: "1.0.0",
+  version: process.env.CRAFT_VERSION_NAME ?? "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "light",
   android: {
     package: "com.seoleeapps.papercraftprint",
-    versionCode: 1,
+    versionCode: Number(process.env.CRAFT_VERSION_CODE ?? "1"),
     adaptiveIcon: {
       foregroundImage: "./assets/adaptive-icon.png",
       backgroundColor: "#faf7f0",

@@ -7,13 +7,13 @@ npm ci
 npm run test
 npm run typecheck
 npm run check:architecture
-./scripts/build-android.sh
+./scripts/build-android.sh --tag vX.Y.Z
 ```
 
-Node 24, Android SDK 36, Android Studio의 JDK 21이 검증 환경입니다. 설치용 APK는 `artifacts/android/paper-craft-print-0.1.0-test-ads.apk`에 생성됩니다. arm64 기기용, 테스트 광고, 로컬 검증용 서명입니다. 스토어 제출용 서명·AAB·심사·공개는 별도 단계입니다.
+Node 24, Android SDK 36, Android Studio의 JDK 21이 검증 환경입니다. 서명한 APK와 AAB는 `artifacts/android/`의 후보별 폴더에 생성됩니다. 빌드 전 정확한 릴리스 태그와 `release-version-ledger` 원격 참조를 가져오고 중앙 정책 경로와 후보의 검수 근거를 설정합니다. 기본 광고 모드는 테스트용입니다.
 
 ```sh
-adb -s DEVICE_SERIAL install -r artifacts/android/paper-craft-print-0.1.0-test-ads.apk
+adb -s DEVICE_SERIAL install -r /path/to/verified-build.apk
 adb -s DEVICE_SERIAL shell am start -n com.seoleeapps.papercraftprint/.MainActivity
 ```
 

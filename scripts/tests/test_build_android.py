@@ -104,11 +104,26 @@ class BuildBoundaries(unittest.TestCase):
                 builder.advertising_env(root, "production", {})
 
     def test_wrong_version_or_debug_manifest_is_rejected(self):
-        manifest = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.seoleeapps.papercraftprint" android:versionName="1.0.0" android:versionCode="1"><application android:debuggable="false"/></manifest>'
-        self.assertEqual(builder.manifest_identity(manifest)["versionCode"], "1")
-        for changed in (manifest.replace('debuggable="false"', 'debuggable="true"'), manifest.replace('versionName="1.0.0"', 'versionName="0.1.0"')):
+        manifest = '<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.seoleeapps.papercraftprint" android:versionName="1.1.0" android:versionCode="2"><application android:debuggable="false"/></manifest>'
+        self.assertEqual(builder.manifest_identity(manifest, "1.1.0", 2)["versionCode"], "2")
+        for changed in (
+            manifest.replace('debuggable="false"', 'debuggable="true"'),
+            manifest.replace('versionName="1.1.0"', 'versionName="1.0.0"'),
+            manifest.replace('versionCode="2"', 'versionCode="1"'),
+        ):
             with self.assertRaises(builder.BuildError):
-                builder.manifest_identity(changed)
+                builder.manifest_identity(changed, "1.1.0", 2)
+
+    def test_release_binding_rejects_a_moved_tag(self):
+        sha = "a" * 40
+        tag_ref = "refs/tags/v1.1.0"
+        ledger_ref = "refs/heads/release-version-ledger"
+        remote = f"{'b' * 40}\t{tag_ref}\n{'c' * 40}\t{ledger_ref}\n"
+        local = f"{'d' * 40}\n{'c' * 40}\n"
+        with patch.object(builder, "run", side_effect=(remote, local)) as command:
+            with self.assertRaisesRegex(builder.BuildError, "remote tag"):
+                builder.release_binding(Path("."), {}, sha, "v1.1.0", "e" * 40)
+            self.assertEqual(command.call_count, 2)
 
     def test_missing_native_abi_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
