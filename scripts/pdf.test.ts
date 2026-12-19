@@ -7,6 +7,7 @@ import {
   createProject,
   TEMPLATE_KINDS,
 } from "../packages/product-core/src/index";
+import { sampleNotes } from "./sample-notes";
 const font = new Uint8Array(
   readFileSync("apps/mobile/assets/fonts/CraftSans.ttf"),
 );
@@ -15,8 +16,7 @@ test("A4 and Letter PDF physical dimensions and embedded Korean text for every t
   for (const kind of TEMPLATE_KINDS)
     for (const paper of ["A4", "Letter"] as const) {
       const p = createProject("qa", kind);
-      p.front.text = kind === "cornerBookmark" ? "봄" : "작은 선물";
-      p.back.text = kind === "cornerBookmark" ? "Hi" : "Made with love";
+      [p.front.text, p.back.text] = sampleNotes(kind);
       const bytes = await makePDF(p, paper, true, { font });
       const doc = await PDFDocument.load(bytes);
       const size = doc.getPages()[0].getSize();

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "level": "L1",
+  "baseline": "v1.1.0",
+  "changedFeatures": ["templates", "editing", "preview", "locale"],
+  "environments": ["dev"],
+  "redesign": false,
+  "foundationRerun": false,
+  "floorOverrides": [
+    {
+      "rule": "foundation",
+      "featureId": "pdf",
+      "reason": "하트 곡선 때문에 pdf-engine.ts를 고쳐야 할 때만 적용한다. PDF 엔진은 웹과 Android가 함께 쓰는 pdf-lib 코드이므로 RN Web에서 만든 18종 A4와 Letter PDF 36개의 검사와 렌더링으로 확인한다."
+    }
+  ],
+  "release": {
+    "markets": ["google-play"],
+    "until": "public",
+    "rollout": 1
+  }
+}

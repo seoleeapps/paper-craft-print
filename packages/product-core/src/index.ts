@@ -25,7 +25,13 @@ export type TemplateKind =
   | "cornerBookmark"
   | "photoStrip"
   | "placeCard"
-  | "pennant";
+  | "pennant"
+  | "heartCard"
+  | "explosionBox"
+  | "lidBox"
+  | "matchbox"
+  | "chocolateWrapper"
+  | "hexagonBox";
 export const TEMPLATE_KINDS: TemplateKind[] = [
   "envelope",
   "tuckBox",
@@ -39,6 +45,12 @@ export const TEMPLATE_KINDS: TemplateKind[] = [
   "photoStrip",
   "placeCard",
   "pennant",
+  "heartCard",
+  "explosionBox",
+  "lidBox",
+  "matchbox",
+  "chocolateWrapper",
+  "hexagonBox",
 ];
 export type Dimension = "width" | "height" | "depth";
 export type Size = Record<Dimension, number>;
@@ -331,35 +343,53 @@ function closedOutline(
     folds,
   );
 }
-function giftTrayNet({ width, depth, height: wall }: Size): Net {
-  const left = wall;
+type TrayPiece = {
+  width: number;
+  height: number;
+  floor: Rect;
+  walls: Record<"top" | "bottom" | "left" | "right", Rect>;
+  glue: Rect[];
+  lines: Line[];
+};
+// Open tray drawn from (x, y): floor, four walls and corner tabs on the top and
+// bottom walls that glue inside the side walls.
+function trayPiece(
+  x: number,
+  y: number,
+  width: number,
+  depth: number,
+  wall: number,
+): TrayPiece {
+  const left = x + wall;
   const right = left + width;
-  const top = wall;
+  const top = y + wall;
   const bottom = top + depth;
   const farRight = right + wall;
   const farBottom = bottom + wall;
   const tab = Math.min(12, wall * 0.6);
   return {
-    width: farRight,
-    height: farBottom,
-    faces: {
-      front: { x: left, y: bottom, width, height: wall },
-      back: { x: left, y: 0, width, height: wall },
+    width: farRight - x,
+    height: farBottom - y,
+    floor: { x: left, y: top, width, height: depth },
+    walls: {
+      top: { x: left, y, width, height: wall },
+      bottom: { x: left, y: bottom, width, height: wall },
+      left: { x, y: top, width: wall, height: depth },
+      right: { x: right, y: top, width: wall, height: depth },
     },
-    faceRotation: { front: 180 },
-    panels: [
-      { x: left, y: top, width, height: depth },
-      { x: 0, y: top, width: wall, height: depth },
-      { x: right, y: top, width: wall, height: depth },
-    ],
-    glue: [left - tab + 1, right + 1].flatMap((x) =>
-      [3, bottom + 3].map((y) => ({ x, y, width: tab - 2, height: wall - 6 })),
+    glue: [left - tab + 1, right + 1].flatMap((gx) =>
+      [y + 3, bottom + 3].map((gy) => ({
+        x: gx,
+        y: gy,
+        width: tab - 2,
+        height: wall - 6,
+      })),
     ),
     lines: closedOutline(
       [
-        [left, 0],
-        [right, 0],
-        [right + tab, 2],
+        [left, y],
+        [right, y],
+        [right + tab, y + 2],
         [right + tab, top - 2],
         [right, top],
         [farRight, top],
@@ -372,23 +402,35 @@ function giftTrayNet({ width, depth, height: wall }: Size): Net {
         [left - tab, farBottom - 2],
         [left - tab, bottom + 2],
         [left, bottom],
-        [0, bottom],
-        [0, top],
+        [x, bottom],
+        [x, top],
         [left, top],
         [left - tab, top - 2],
-        [left - tab, 2],
+        [left - tab, y + 2],
       ],
       [
         [left, top, right, top],
         [right, top, right, bottom],
         [right, bottom, left, bottom],
         [left, bottom, left, top],
-        [left, 0, left, top],
-        [right, 0, right, top],
+        [left, y, left, top],
+        [right, y, right, top],
         [left, bottom, left, farBottom],
         [right, bottom, right, farBottom],
       ],
     ),
+  };
+}
+function giftTrayNet({ width, depth, height: wall }: Size): Net {
+  const tray = trayPiece(0, 0, width, depth, wall);
+  return {
+    width: tray.width,
+    height: tray.height,
+    faces: { front: tray.walls.bottom, back: tray.walls.top },
+    faceRotation: { front: 180 },
+    panels: [tray.floor, tray.walls.left, tray.walls.right],
+    glue: tray.glue,
+    lines: tray.lines,
   };
 }
 function triangleGiftBoxNet({ width: side, height: length }: Size): Net {
@@ -559,6 +601,362 @@ function pennantNet({ width, height }: Size): Net {
     ),
   };
 }
+// Separate pieces printed on one sheet keep this much paper between them.
+const PIECE_GAP = 6;
+// Classic parametric heart, 32 units wide: x = 16 sin^3 t. t = 0 is the
+// notch between the lobes and t = PI the bottom tip.
+const heartX = (t: number) => 16 * Math.sin(t) ** 3;
+const heartY = (t: number) =>
+  -(
+    13 * Math.cos(t) -
+    5 * Math.cos(2 * t) -
+    2 * Math.cos(3 * t) -
+    Math.cos(4 * t)
+  );
+// The top of the lobes: minimize heartY on the right lobe by golden section.
+const HEART_TOP = (() => {
+  let [a, b] = [0.3, 1.4];
+  const g = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 200; i++) {
+    const c = b - g * (b - a),
+      d = a + g * (b - a);
+    if (heartY(c) < heartY(d)) b = d;
+    else a = c;
+  }
+  return heartY((a + b) / 2);
+})();
+// Point on a heart of the given width in mm: x from its vertical axis, y down
+// from the top of the lobes.
+export function heartPoint(t: number, width: number): [number, number] {
+  const k = width / 32;
+  return [heartX(t) * k, (heartY(t) - HEART_TOP) * k];
+}
+// Units cut off each touching lobe so two hearts share a straight fold.
+const HEART_CLIP = 1.2;
+const HEART_SAMPLES = 2400;
+// Keeps the fewest dense points so every piece is at most maxLength long and
+// no skipped point is farther than tolerance from it.
+function simplify(
+  points: [number, number][],
+  maxLength: number,
+  tolerance: number,
+): [number, number][] {
+  const fits = (i: number, j: number) => {
+    const [x1, y1] = points[i],
+      [x2, y2] = points[j],
+      length = Math.hypot(x2 - x1, y2 - y1);
+    if (length > maxLength) return false;
+    for (let m = i + 1; m < j; m++) {
+      const [x, y] = points[m];
+      const distance =
+        length === 0
+          ? Math.hypot(x - x1, y - y1)
+          : Math.abs((x2 - x1) * (y1 - y) - (x1 - x) * (y2 - y1)) / length;
+      if (distance > tolerance) return false;
+    }
+    return true;
+  };
+  const out = [points[0]];
+  for (let i = 0; i < points.length - 1;) {
+    let j = i + 1;
+    while (j + 1 < points.length && fits(i, j + 1)) j++;
+    out.push(points[j]);
+    i = j;
+  }
+  return out;
+}
+const heartCache = new Map<number, Net>();
+// Two hearts joined by a straight fold through their touching lobes: back on
+// the left, front on the right, the inside left blank for handwriting.
+function heartCardNet({ width: W }: Size): Net {
+  const cached = heartCache.get(W);
+  if (cached) return cached;
+  const k = W / 32,
+    clip = HEART_CLIP * k,
+    foldX = W - clip,
+    rightCenter = foldX + W / 2 - clip;
+  // The right heart loses the outer part of its left lobe between these angles.
+  const a = Math.asin(Math.cbrt((16 - HEART_CLIP) / 16));
+  const low = Math.PI + a,
+    high = 2 * Math.PI - a;
+  const upperY = heartPoint(high, W)[1],
+    lowerY = heartPoint(low, W)[1];
+  const dense: [number, number][] = [];
+  for (let i = 0; i <= HEART_SAMPLES; i++) {
+    const t = high + (i / HEART_SAMPLES) * (low + 2 * Math.PI - high);
+    const [x, y] = heartPoint(t, W);
+    dense.push([rightCenter + x, y]);
+  }
+  dense[0] = [foldX, upperY];
+  dense[HEART_SAMPLES] = [foldX, lowerY];
+  // From the upper end of the fold around the right heart to its lower end.
+  const right = simplify(dense, 2, 0.1);
+  // The left heart mirrors it across the fold, walked back up to the start.
+  const left = right
+    .slice(1, -1)
+    .map(([x, y]): [number, number] => [2 * foldX - x, y])
+    .reverse();
+  const face = (center: number): Rect => ({
+    x: center - 0.225 * W,
+    y: 0.25 * W,
+    width: 0.45 * W,
+    height: 0.3375 * W,
+  });
+  const g: Net = {
+    width: rightCenter + W / 2,
+    height: (17 - HEART_TOP) * k,
+    faces: { front: face(rightCenter), back: face(W / 2) },
+    panels: [],
+    glue: [],
+    lines: closedOutline([...right, ...left], [[foldX, upperY, foldX, lowerY]]),
+  };
+  if (heartCache.size > 32) heartCache.clear();
+  heartCache.set(W, g);
+  return g;
+}
+// Cross of floor and four walls that fall open, with a lid that holds them up.
+function explosionBoxNet({ width: side }: Size): Net {
+  const s = side,
+    lidWall = 10,
+    lidSide = s + 2;
+  const lid = trayPiece(
+    (3 * s - lidSide - 2 * lidWall) / 2,
+    3 * s + PIECE_GAP,
+    lidSide,
+    lidSide,
+    lidWall,
+  );
+  const wall = (x: number, y: number): Rect => ({
+    x,
+    y,
+    width: s,
+    height: s,
+  });
+  return {
+    width: 3 * s,
+    height: 3 * s + PIECE_GAP + lid.height,
+    faces: { front: lid.floor, back: wall(s, s) },
+    panels: [
+      wall(s, 0),
+      wall(0, s),
+      wall(2 * s, s),
+      wall(s, 2 * s),
+      lid.walls.top,
+      lid.walls.bottom,
+      lid.walls.left,
+      lid.walls.right,
+    ],
+    glue: lid.glue,
+    lines: [
+      ...closedOutline(
+        [
+          [s, 0],
+          [2 * s, 0],
+          [2 * s, s],
+          [3 * s, s],
+          [3 * s, 2 * s],
+          [2 * s, 2 * s],
+          [2 * s, 3 * s],
+          [s, 3 * s],
+          [s, 2 * s],
+          [0, 2 * s],
+          [0, s],
+          [s, s],
+        ],
+        [
+          [s, s, 2 * s, s],
+          [2 * s, s, 2 * s, 2 * s],
+          [2 * s, 2 * s, s, 2 * s],
+          [s, 2 * s, s, s],
+        ],
+      ),
+      ...lid.lines,
+    ],
+  };
+}
+// Base tray and a full-height lid tray 2 mm larger inside.
+function lidBoxNet({ width: W, depth: D, height: H }: Size): Net {
+  const base = trayPiece(1, 0, W, D, H);
+  const lid = trayPiece(0, base.height + PIECE_GAP, W + 2, D + 2, H);
+  return {
+    width: lid.width,
+    height: base.height + PIECE_GAP + lid.height,
+    // The lid sits opening down, so its near wall reads upright as printed.
+    faces: { front: lid.floor, back: lid.walls.bottom },
+    panels: [
+      base.floor,
+      base.walls.top,
+      base.walls.bottom,
+      base.walls.left,
+      base.walls.right,
+      lid.walls.top,
+      lid.walls.left,
+      lid.walls.right,
+    ],
+    glue: [...base.glue, ...lid.glue],
+    lines: [...base.lines, ...lid.lines],
+  };
+}
+// Sleeve wrapped around a drawer tray, 1.5 mm roomier than the drawer.
+function matchboxNet({ width: W, depth: L, height: H }: Size): Net {
+  const across = W + 1.5,
+    side = H + 1.5,
+    seam = 8;
+  const folds = [across, across + side, 2 * across + side, 2 * (across + side)];
+  const end = folds[3] + seam;
+  const drawer = trayPiece(L + PIECE_GAP, 0, W, L, H);
+  return {
+    width: L + PIECE_GAP + drawer.width,
+    height: Math.max(end, drawer.height),
+    faces: {
+      front: { x: 0, y: 0, width: L, height: across },
+      back: { x: 0, y: folds[1], width: L, height: across },
+    },
+    panels: [
+      { x: 0, y: folds[0], width: L, height: side },
+      { x: 0, y: folds[2], width: L, height: side },
+      drawer.floor,
+      drawer.walls.top,
+      drawer.walls.bottom,
+      drawer.walls.left,
+      drawer.walls.right,
+    ],
+    glue: [
+      { x: 2, y: folds[3] + 1, width: L - 4, height: seam - 2 },
+      ...drawer.glue,
+    ],
+    lines: [
+      ...closedOutline(
+        [
+          [0, 0],
+          [L, 0],
+          [L, folds[3]],
+          [L - 2, end],
+          [2, end],
+          [0, folds[3]],
+        ],
+        folds.map((y): Segment => [0, y, L, y]),
+      ),
+      ...drawer.lines,
+    ],
+  };
+}
+// Open-ended sleeve: glue | back | side | front | side.
+function chocolateWrapperNet({ width: W, height: L, depth: T }: Size): Net {
+  const seam = 10,
+    end = seam + 2 * (W + T);
+  const folds = [seam, seam + W, seam + W + T, seam + 2 * W + T];
+  return {
+    width: end,
+    height: L,
+    faces: {
+      front: { x: folds[2], y: 0, width: W, height: L },
+      back: { x: seam, y: 0, width: W, height: L },
+    },
+    panels: [
+      { x: folds[1], y: 0, width: T, height: L },
+      { x: folds[3], y: 0, width: T, height: L },
+    ],
+    glue: [{ x: 1, y: 4, width: seam - 2, height: L - 8 }],
+    lines: closedOutline(
+      [
+        [seam, 0],
+        [end, 0],
+        [end, L],
+        [seam, L],
+        [0, L - 3],
+        [0, 3],
+      ],
+      folds.map((x): Segment => [x, 0, x, L]),
+    ),
+  };
+}
+// Six sides with a seam, a hexagon lid with a tuck flap on side 1 and a
+// hexagon bottom on side 4 glued onto the flaps of the other sides.
+function hexagonBoxNet({ width: s, height: h }: Size): Net {
+  const seam = 8,
+    tuck = Math.min(12, 0.45 * s),
+    flap = 0.35 * s,
+    rise = Math.sqrt(3) * s,
+    // Beside a hexagon a flap leans 1 mm more than its 60-degree edge.
+    lean = flap / Math.sqrt(3) + 1,
+    inset = flap / 2;
+  const top = tuck + rise,
+    bottom = top + h;
+  const x = (i: number) => seam + i * s;
+  const lid = 1,
+    base = 4;
+  const outline: [number, number][] = [[x(0), top]];
+  for (let i = 0; i < 6; i++) {
+    const a = x(i),
+      b = x(i + 1);
+    if (i === lid)
+      outline.push(
+        [a - s / 2, tuck + rise / 2],
+        [a, tuck],
+        [a + 2, 0],
+        [b - 2, 0],
+        [b, tuck],
+        [b + s / 2, tuck + rise / 2],
+        [b, top],
+      );
+    else
+      outline.push(
+        [a + (i === lid + 1 ? lean : inset), top - flap],
+        [b - (i === lid - 1 ? lean : inset), top - flap],
+        [b, top],
+      );
+  }
+  outline.push([x(6), bottom]);
+  const glue: Rect[] = [{ x: 1, y: top + 4, width: seam - 2, height: h - 8 }];
+  for (let i = 5; i >= 0; i--) {
+    const a = x(i),
+      b = x(i + 1);
+    if (i === base)
+      outline.push(
+        [b + s / 2, bottom + rise / 2],
+        [b, bottom + rise],
+        [a, bottom + rise],
+        [a - s / 2, bottom + rise / 2],
+        [a, bottom],
+      );
+    else {
+      const left = i === base + 1 ? lean : inset,
+        right = i === base - 1 ? lean : inset;
+      outline.push(
+        [b - right, bottom + flap],
+        [a + left, bottom + flap],
+        [a, bottom],
+      );
+      glue.push({
+        x: a + left + 0.5,
+        y: bottom + 0.5,
+        width: s - left - right - 1,
+        height: flap - 1,
+      });
+    }
+  }
+  outline.push([0, bottom - 3], [0, top + 3]);
+  const side = (i: number): Rect => ({ x: x(i), y: top, width: s, height: h });
+  return {
+    width: x(6),
+    height: bottom + rise,
+    faces: {
+      front: { x: x(lid), y: tuck, width: s, height: rise },
+      back: side(base),
+    },
+    panels: [side(0), side(lid), side(2), side(3), side(5)],
+    glue,
+    lines: closedOutline(outline, [
+      ...[0, 1, 2, 3, 4, 5].map((i): Segment => [x(i), top, x(i), bottom]),
+      ...[0, 1, 2, 3, 4, 5].flatMap((i): Segment[] => [
+        [x(i), top, x(i + 1), top],
+        [x(i), bottom, x(i + 1), bottom],
+      ]),
+      [x(lid), tuck, x(lid + 1), tuck],
+    ]),
+  };
+}
 export const ASSEMBLY: Record<
   TemplateKind,
   { en: string; ko: string; pdf: string }
@@ -622,6 +1020,36 @@ export const ASSEMBLY: Record<
     en: "Cut the diamond. Fold it over a string with the print outside, then glue the blank backs together.",
     ko: "마름모 테두리를 자르세요. 가운데에 끈을 대고 인쇄면이 바깥으로 오게 접어 빈 뒷면끼리 붙이세요.",
     pdf: "Fold print out over string. Glue the blank backs together.",
+  },
+  heartCard: {
+    en: "Cut around both hearts. Fold along the straight line with the print outside. Write inside.",
+    ko: "두 하트의 테두리를 자르세요. 인쇄면이 바깥으로 오게 가운데 직선을 접고 안쪽에 손글씨를 쓰세요.",
+    pdf: "Cut both hearts. Fold the straight line, print out.",
+  },
+  explosionBox: {
+    en: "Cut both pieces. Raise the four walls with the print inside and do not glue them. Glue the lid tabs with the print outside and set the lid over the walls.",
+    ko: "두 조각을 자르세요. 인쇄면이 안쪽으로 오게 네 벽을 세우고 붙이지 마세요. 뚜껑은 인쇄면이 바깥으로 오게 탭을 붙여 벽 위에 덮으세요.",
+    pdf: "Walls print in, no glue. Glue lid tabs; cover the walls.",
+  },
+  lidBox: {
+    en: "Cut both pieces. Fold the base with the print inside and the lid with the print outside, gluing the corner tabs inside the walls. Slide the lid over the base.",
+    ko: "두 조각을 자르세요. 본체는 인쇄면이 안쪽, 뚜껑은 바깥으로 오게 접고 모서리 탭을 벽 안쪽에 붙이세요. 뚜껑을 본체에 끝까지 덮으세요.",
+    pdf: "Base print in, lid print out. Glue tabs inside walls.",
+  },
+  matchbox: {
+    en: "Fold the drawer with the print inside and glue its corner tabs. Wrap the sleeve with the print outside, glue the tab under the last side, then slide the drawer in.",
+    ko: "서랍은 인쇄면이 안쪽으로 오게 접어 모서리 탭을 붙이세요. 슬리브는 인쇄면이 바깥으로 오게 감아 탭을 붙인 뒤 서랍을 밀어 넣으세요.",
+    pdf: "Drawer print in. Wrap sleeve print out; slide drawer in.",
+  },
+  chocolateWrapper: {
+    en: "Wrap it around the bar with the print outside and glue the side tab under the last edge. Leave both ends open.",
+    ko: "인쇄면이 바깥으로 오게 초콜릿을 감싸고 옆 탭을 붙이세요. 양끝은 열어 두세요.",
+    pdf: "Wrap the bar print out; glue the tab. Ends stay open.",
+  },
+  hexagonBox: {
+    en: "Fold the six sides with the print outside and glue the side tab. Fold the marked bottom flaps in and glue the hexagon onto them. Fold the top flaps in and tuck the lid.",
+    ko: "인쇄면이 바깥으로 오게 옆면 여섯 장을 접어 옆 탭을 붙이세요. 빗금 친 바닥 날개를 안으로 접어 육각 바닥을 붙인 뒤, 윗날개를 접고 뚜껑을 끼우세요.",
+    pdf: "Glue side seam. Glue hexagon base to flaps; tuck lid.",
   },
 };
 export type TemplateSpec = {
@@ -773,6 +1201,75 @@ export const TEMPLATES: Record<TemplateKind, TemplateSpec> = {
     ],
     defaults: { width: 80, height: 62, depth: 0 },
     net: pennantNet,
+  },
+  heartCard: {
+    dims: ["width"],
+    limits: { width: [60, 110] },
+    presets: [
+      { width: 65, height: 0, depth: 0 },
+      { width: 85, height: 0, depth: 0 },
+      { width: 105, height: 0, depth: 0 },
+    ],
+    defaults: { width: 85, height: 0, depth: 0 },
+    net: heartCardNet,
+  },
+  explosionBox: {
+    dims: ["width"],
+    limits: { width: [40, 50] },
+    presets: [
+      { width: 40, height: 0, depth: 0 },
+      { width: 48, height: 0, depth: 0 },
+      { width: 50, height: 0, depth: 0 },
+    ],
+    defaults: { width: 48, height: 0, depth: 0 },
+    inside: ({ width }) => [width, width, width],
+    net: explosionBoxNet,
+  },
+  lidBox: {
+    dims: ["width", "depth", "height"],
+    limits: { width: [40, 55], depth: [40, 55], height: [15, 28] },
+    presets: [
+      { width: 40, depth: 40, height: 15 },
+      { width: 50, depth: 50, height: 22 },
+      { width: 55, depth: 55, height: 28 },
+    ],
+    defaults: { width: 50, depth: 50, height: 22 },
+    inside: ({ width, depth, height }) => [width, depth, height],
+    net: lidBoxNet,
+  },
+  matchbox: {
+    dims: ["width", "depth", "height"],
+    limits: { width: [40, 60], depth: [50, 85], height: [12, 25] },
+    presets: [
+      { width: 40, depth: 55, height: 14 },
+      { width: 50, depth: 70, height: 18 },
+      { width: 60, depth: 85, height: 25 },
+    ],
+    defaults: { width: 50, depth: 70, height: 18 },
+    inside: ({ width, depth, height }) => [width, depth, height],
+    net: matchboxNet,
+  },
+  chocolateWrapper: {
+    dims: ["width", "height", "depth"],
+    limits: { width: [40, 85], height: [60, 170], depth: [5, 15] },
+    presets: [
+      { width: 45, height: 100, depth: 8 },
+      { width: 60, height: 140, depth: 8 },
+      { width: 80, height: 160, depth: 10 },
+    ],
+    defaults: { width: 60, height: 140, depth: 8 },
+    net: chocolateWrapperNet,
+  },
+  hexagonBox: {
+    dims: ["width", "height"],
+    limits: { width: [18, 28], height: [25, 80] },
+    presets: [
+      { width: 18, height: 35, depth: 0 },
+      { width: 24, height: 50, depth: 0 },
+      { width: 28, height: 70, depth: 0 },
+    ],
+    defaults: { width: 24, height: 50, depth: 0 },
+    net: hexagonBoxNet,
   },
 };
 // The smallest envelope preset whose inner space holds a folded card.

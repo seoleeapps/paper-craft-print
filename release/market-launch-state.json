@@ -73,7 +73,7 @@
   "markets": {
     "google_play": {
       "objective": "public_live",
-      "state": "submission",
+      "state": "live_smoke",
       "identity": {
         "applicationId": "com.seoleeapps.papercraftprint",
         "version": "1.1.0",
@@ -155,30 +155,30 @@
           "blocker": null
         },
         "approval": {
-          "status": "pending",
+          "status": "pass",
           "evidence": [
             "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details",
-            "1.1.0 (2) 검토 중"
+            "Play API 2026-12-19 재조회: 프로덕션 1.1.0 (2) completed, 검토 중인 프로덕션 출시 없음"
           ],
-          "checkedAt": "2026-12-08T09:42:46Z",
+          "checkedAt": "2026-12-19T10:19:10Z",
           "blocker": null
         },
         "release": {
-          "status": "pending",
+          "status": "pass",
           "evidence": [
-            "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing",
-            "관리형 게시 사용 중지, 승인 뒤 자동 게시"
+            "Play API 2026-12-19 재조회: 프로덕션 트랙 1.1.0 (2) completed, 전체 출시",
+            "관리형 게시 사용 중지 상태에서 승인 뒤 자동 게시"
           ],
-          "checkedAt": "2026-12-08T09:42:46Z",
+          "checkedAt": "2026-12-19T10:19:10Z",
           "blocker": null
         },
         "live_smoke": {
-          "status": "pending",
+          "status": "pass",
           "evidence": [
             "https://play.google.com/store/apps/details?id=com.seoleeapps.papercraftprint",
-            "미국과 한국에서 기존 공개 버전 확인. 신규 소개 반영 대기."
+            "미국(en)과 한국(ko) 공개 페이지 HTTP 200, 1.1.0의 12종 소개와 짧은 설명 표시"
           ],
-          "checkedAt": "2026-12-08T09:42:46Z",
+          "checkedAt": "2026-12-19T10:19:10Z",
           "blocker": null
         }
       },
@@ -201,7 +201,7 @@
         "submissionId": "2",
         "versionName": "1.1.0",
         "versionCode": 2,
-        "consoleState": "검토 중",
+        "consoleState": "승인 후 게시됨",
         "url": "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details",
         "managedPublishing": false,
         "publishAfterApproval": "automatic"

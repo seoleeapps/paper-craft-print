@@ -190,6 +190,14 @@ const addedTemplates = [
   "placeCard",
   "pennant",
 ];
+const valentineTemplates = [
+  "heartCard",
+  "explosionBox",
+  "lidBox",
+  "matchbox",
+  "chocolateWrapper",
+  "hexagonBox",
+];
 test("the free catalog includes the six originals followed by the new templates", () => {
   assert.deepEqual(TEMPLATE_KINDS, [
     "envelope",
@@ -199,6 +207,7 @@ test("the free catalog includes the six originals followed by the new templates"
     "bookmark",
     "paperBag",
     ...addedTemplates,
+    ...valentineTemplates,
   ]);
   for (const kind of ["giftTag", "bookmark"] as const) {
     const p = createProject("fold", kind),
@@ -258,7 +267,7 @@ test("every template has closed cuts and repeat placements including labels stay
                 x >= 0 && x <= g.width && y >= 0 && y <= g.height,
                 kind,
               );
-          if (addedTemplates.includes(kind))
+          if ([...addedTemplates, ...valentineTemplates].includes(kind))
             assert.equal(sizeError(p), null, kind);
           if (sizeError(p)) continue;
           for (const paper of ["A4", "Letter"] as const) {
