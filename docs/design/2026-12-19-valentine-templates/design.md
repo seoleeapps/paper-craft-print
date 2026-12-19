@@ -1,8 +1,8 @@
 # 발렌타인 시즌 무료 종이도안 6종 추가
 
 - 설계 ID와 버전: `2026-12-19-valentine-templates`, 1판
-- 상태: 사람 검토 대기
-- 승인: 아직 없음
+- 상태: 승인
+- 승인: 2026-12-19 사용자가 대화에서 "구현하고 프로덕션까지 배포해"라고 지시했다. 승인 대상은 이 문서와 `test-plan.json`의 커밋 `18b25444988a886ab2b1648dd13af1ece8db643c`이다.
 - 관련 자료: 시각 검토 페이지 `~/Pages/2026-12-19-paper-craft-valentine-templates/index.html`(로컬), 이전 확장 [2026-12-08-template-expansion](../2026-12-08-template-expansion/design.md)
 
 ## 목적과 근거
@@ -122,4 +122,4 @@ packages/product-core  ── TEMPLATES에 6종 추가, 곡선 근사와 트레�
 ## 승인과 추적
 
 - 승인 대상: 이 문서와 `test-plan.json`의 같은 커밋
-- 실행 티켓, PR, 검수 기록: 승인 뒤 연결한다.
+- 실행 티켓: [#12](https://github.com/seoleeapps/paper-craft-print/issues/12). PR과 검수 기록은 생기는 대로 연결한다.
