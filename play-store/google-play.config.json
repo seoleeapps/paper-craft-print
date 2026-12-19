@@ -48,8 +48,8 @@
     "countries": "all-available",
     "rollout": "full",
     "releaseNotes": {
-      "ko-KR": "무료 도안 6종을 더했습니다. 하트 카드, 펼쳐지는 사진 상자, 뚜껑 선물 상자, 슬라이드 상자, 초콜릿 바 포장지, 육각 선물 상자를 사진과 문구로 꾸미고 A4 또는 Letter PDF로 저장하세요.",
-      "en-US": "Six new free templates: heart card, explosion box, lidded gift box, sliding matchbox, chocolate bar wrapper and hexagon gift box. Add photos and notes, then export A4 or Letter PDFs."
+      "ko-KR": "- 무료 도안 6종을 더했어요. 하트 카드, 펼쳐지는 사진 상자, 뚜껑 선물 상자를 만들어 보세요.\n- 슬라이드 상자, 초콜릿 바 포장지, 육각 선물 상자도 사진과 문구로 꾸밀 수 있어요.",
+      "en-US": "- Six new free templates: heart card, explosion box and lidded gift box.\n- Also new: sliding matchbox, chocolate bar wrapper and hexagon gift box."
     }
   },
   "manualEvidence": [

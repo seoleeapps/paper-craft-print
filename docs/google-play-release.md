@@ -1,5 +1,20 @@
 # Paper Craft Print Google Play 출시 기록
 
+## 1.2.0 업데이트
+
+2026-12-19 19:39 KST에 무료 도안 6종(하트 카드, 펼쳐지는 사진 상자, 뚜껑 선물 상자, 슬라이드 상자, 초콜릿 바 포장지, 육각 선물 상자)을 더한 `1.2.0 (3)`을 Google Play 프로덕션 전체 출시로 제출했다. [제출 5번](https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity)은 프로덕션 출시와 두 언어 스토어 등록정보를 함께 담고 검토 중이다. 앞서 따로 커밋한 제출 3번과 4번은 Play가 제출 5번으로 합치며 취소로 표시했다. 관리형 게시가 꺼져 있어 Google 승인 후 자동 공개된다.
+
+| 단계 | 확인 내용 |
+| --- | --- |
+| 기준 후보 | [v1.2.0](https://github.com/seoleeapps/paper-craft-print/tree/v1.2.0), 소스 `5a523f2c9e2f1e993ab90abfdfea4988791605a2`([PR #13](https://github.com/seoleeapps/paper-craft-print/pull/13)), 버전 코드 3 |
+| 검수 | 승인된 L1 계획대로 같은 SHA에서 `check:dev`(코어와 PDF 테스트 33개, PDF 36개)와 RN Web 여정 28개를 통과했다. 중앙 before-build, before-deploy, before-release 검증을 통과했다. 근거 파일은 태그 GitHub Release 자산에 있다. |
+| 서명 번들 | 49,281,034바이트, SHA-256 `c3785d82009509c940bc09163a8e16c92758be5b357dc0950492bdc5242f6d54`. 등록된 업로드 인증서, target SDK 36, arm64-v8a·armeabi-v7a·x86_64, 운영 광고 ID를 확인했다. |
+| 내부 테스트 | Play API에서 internal 트랙 `1.2.0 (3)` `completed`와 번들 SHA-256 일치를 확인했다. |
+| 프로덕션 | 같은 버전 코드를 internal에서 production으로 승격했다. 첫 시도는 전체 출시 비율을 `inProgress` 1.0으로 보내 HTTP 400으로 거절됐고, 비율을 비워 `completed`로 다시 보냈다. |
+| 등록정보 | 두 언어의 짧은 설명, 소개, 출시 노트와 새 홈 스크린샷을 올렸다. 등록 검사와 API 재조회 값, 스크린샷 해시가 저장소 원본과 같다. |
+
+설계 승인 커밋 `18b2544`는 squash 병합으로 후보의 조상이 아니어서, 개발 근거의 승인 커밋을 같은 `test-plan.json`을 담은 병합 커밋 `5a523f2`로 적었다. 실제 기기의 SDK·OS 실행과 실물 제작은 미검수다. 공개 상태는 [후보별 출시 원장](../release/market-launch-state.json)에 기록하며, 1.1.0 원장은 [이력](../release/history/2026-12-08-market-launch-state.json)으로 옮겼다.
+
 ## 1.1.0 업데이트
 
 2026-12-08에 무료 도안이 12종으로 늘어난 `1.1.0 (2)`을 Google Play 프로덕션에 제출했다. 18:39 KST 확인에서 [제출 2번](https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details)은 검토 중이었다. Play가 공개 버전으로 표시한 것은 기존 `1.0.0 (1)`이며, 미국과 한국 공개 페이지에는 기존 소개가 표시됐다. 관리형 게시가 꺼져 있어 Google 승인 후 자동 공개된다.
@@ -14,7 +29,7 @@
 | 내부 테스트 | Play 라이프사이클에서 `1.1.0 (2)` 게시와 번들 SHA-256 일치를 확인했다. |
 | 등록정보 | 한국어와 영어 소개, 새 대표 이미지, 두 언어의 출시 노트를 같은 변경사항으로 제출했다. 기존 177개 국가와 기타 국가를 유지했다. |
 
-개발 환경 검수와 산출물 확인을 근거로 사용했다. 실제 기기의 SDK·OS 실행과 실물 제작은 미검수다. 공개 상태는 [후보별 출시 원장](../release/market-launch-state.json)에 기록한다.
+개발 환경 검수와 산출물 확인을 근거로 사용했다. 실제 기기의 SDK·OS 실행과 실물 제작은 미검수다. 공개 상태는 [1.1.0 출시 원장](../release/history/2026-12-08-market-launch-state.json)에 기록했다.
 
 ## 1.0.0 최초 출시 이력
 

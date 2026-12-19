@@ -122,4 +122,6 @@ packages/product-core  ── TEMPLATES에 6종 추가, 곡선 근사와 트레�
 ## 승인과 추적
 
 - 승인 대상: 이 문서와 `test-plan.json`의 같은 커밋
-- 실행 티켓: [#12](https://github.com/seoleeapps/paper-craft-print/issues/12). PR과 검수 기록은 생기는 대로 연결한다.
+- 실행 티켓: [#12](https://github.com/seoleeapps/paper-craft-print/issues/12)
+- 구현 PR: [#13](https://github.com/seoleeapps/paper-craft-print/pull/13), 병합 커밋 `5a523f2`, 태그 `v1.2.0`(버전 코드 3)
+- 출시 기록: [Google Play 출시 기록의 1.2.0 업데이트](../../google-play-release.md#120-업데이트)
