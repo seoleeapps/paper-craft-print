@@ -1,0 +1,216 @@
+{
+  "schemaVersion": 1,
+  "app": {
+    "name": "Paper Craft Print",
+    "repo": "seoleeapps/paper-craft-print",
+    "sourceRevision": "b9752b2d171c77db526848f2a8315f125bbd2767"
+  },
+  "release": {
+    "version": "1.1.0",
+    "tag": "v1.1.0",
+    "objective": "public_live",
+    "countries": [
+      "all-available"
+    ],
+    "rolloutMode": "full",
+    "tagStatus": "created",
+    "tagObject": "20aabfd474e0d13d9b52f01c68168da1d0158af7",
+    "tagTarget": "b9752b2d171c77db526848f2a8315f125bbd2767"
+  },
+  "deploymentApproval": {
+    "status": "approved",
+    "markets": [
+      "google_play"
+    ],
+    "objective": "public_live",
+    "approvedAt": "2026-12-08",
+    "evidence": [
+      "docs/design/2026-12-08-template-expansion/design.md",
+      "https://github.com/seoleeapps/paper-craft-print/issues/9",
+      "사용자의 Google Play 공개 배포 및 필요한 릴리스 경로 정비 승인"
+    ]
+  },
+  "commonGates": {
+    "candidate": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seoleeapps/paper-craft-print/tree/v1.1.0",
+        "https://github.com/seoleeapps/paper-craft-print/actions/runs/48028715517",
+        "docs/design/2026-12-08-template-expansion/design.md"
+      ],
+      "checkedAt": "2026-12-08T09:42:46Z",
+      "blocker": null
+    },
+    "quality": {
+      "status": "pass",
+      "evidence": [
+        "https://github.com/seoleeapps/paper-craft-print/actions/runs/48028486719",
+        "docs/google-play-release.md#110-업데이트",
+        "독립 RN Web 19개 여정, A4·Letter PDF 24개, 중앙 L3 검증"
+      ],
+      "checkedAt": "2026-12-08T09:42:46Z",
+      "blocker": null
+    },
+    "production_dependencies": {
+      "status": "pass",
+      "evidence": [
+        "release/admob.json",
+        "기존 업로드 키의 인증서와 서명 번들의 일치",
+        "https://www.seorilabs.com/en/apps/paper-craft-print/privacy/"
+      ],
+      "checkedAt": "2026-12-08T09:42:46Z",
+      "blocker": null
+    },
+    "observability": {
+      "status": "na",
+      "evidence": [
+        "앱에 제품 이용 분석과 서버가 없다. 광고 운영 상태는 release/admob.json에 기록한다."
+      ],
+      "checkedAt": "2026-12-08T09:42:46Z",
+      "blocker": null
+    }
+  },
+  "markets": {
+    "google_play": {
+      "objective": "public_live",
+      "state": "live_smoke",
+      "identity": {
+        "applicationId": "com.seoleeapps.papercraftprint",
+        "version": "1.1.0",
+        "build": "2",
+        "consoleAppId": "4975681274275501151",
+        "developerAccountId": "5547060480954653351"
+      },
+      "gates": {
+        "candidate": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seoleeapps/paper-craft-print/tree/v1.1.0",
+            "태그 발급 값 1.1.0 (2), 무료, 177개 국가와 기타 국가 전면 출시"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "artifact": {
+          "status": "pass",
+          "evidence": [
+            "AAB SHA-256 dd7e1413f8e04a2e1668d286e27e71e3d1d196bfe3871891e447aaca5d234e18",
+            "서명과 AAB manifest, targetSdk 36, APK 16 KB 정렬 확인"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "upload": {
+          "status": "pass",
+          "evidence": [
+            "Play Publisher API internal, versionCode 2, 서명 후보와 번들 SHA-256 일치"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "processing": {
+          "status": "pass",
+          "evidence": [
+            "Play 내부 테스트 라이프사이클 PUBLISHED, versionCode 2"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "qa": {
+          "status": "pass",
+          "evidence": [
+            "https://github.com/seoleeapps/paper-craft-print/actions/runs/48028486719",
+            "독립 RN Web 19개 여정 및 PDF 렌더링",
+            "동일 후보의 중앙 before-release L3 통과"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "metadata": {
+          "status": "pass",
+          "evidence": [
+            "play-store/google-play.config.json",
+            "en-US와 ko-KR 소개와 출시 노트 API 재조회, 두 언어 대표 이미지 업로드 해시 일치"
+          ],
+          "checkedAt": "2026-12-08T09:38:01Z",
+          "blocker": null
+        },
+        "policy": {
+          "status": "pass",
+          "evidence": [
+            "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/policy-center",
+            "Play 정책 상태 발견된 문제 없음, 기존 앱 광고·개인정보 설정 유지",
+            "https://www.seorilabs.com/en/apps/paper-craft-print/privacy/"
+          ],
+          "checkedAt": "2026-12-08T09:42:46Z",
+          "blocker": null
+        },
+        "submission": {
+          "status": "pass",
+          "evidence": [
+            "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details",
+            "Play API 프로덕션 1.1.0 (2) IN_REVIEW, 기존 배포 지역과 전체 출시 설정 유지"
+          ],
+          "checkedAt": "2026-12-08T09:39:51Z",
+          "blocker": null
+        },
+        "approval": {
+          "status": "pass",
+          "evidence": [
+            "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details",
+            "Play API 2026-12-19 재조회: 프로덕션 1.1.0 (2) completed, 검토 중인 프로덕션 출시 없음"
+          ],
+          "checkedAt": "2026-12-19T10:19:10Z",
+          "blocker": null
+        },
+        "release": {
+          "status": "pass",
+          "evidence": [
+            "Play API 2026-12-19 재조회: 프로덕션 트랙 1.1.0 (2) completed, 전체 출시",
+            "관리형 게시 사용 중지 상태에서 승인 뒤 자동 게시"
+          ],
+          "checkedAt": "2026-12-19T10:19:10Z",
+          "blocker": null
+        },
+        "live_smoke": {
+          "status": "pass",
+          "evidence": [
+            "https://play.google.com/store/apps/details?id=com.seoleeapps.papercraftprint",
+            "미국(en)과 한국(ko) 공개 페이지 HTTP 200, 1.1.0의 12종 소개와 짧은 설명 표시"
+          ],
+          "checkedAt": "2026-12-19T10:19:10Z",
+          "blocker": null
+        }
+      },
+      "internalTesting": {
+        "status": "active",
+        "versionCode": 2,
+        "releaseName": "1.1.0 (2)",
+        "optInUrl": "https://play.google.com/apps/internaltest/4701734928185552472"
+      },
+      "countryConfiguration": {
+        "countryCodes": 177,
+        "restOfWorld": true,
+        "rolloutMode": "full"
+      },
+      "nativeValidation": {
+        "status": "unrun",
+        "deviceAuthorized": false
+      },
+      "review": {
+        "submissionId": "2",
+        "versionName": "1.1.0",
+        "versionCode": 2,
+        "consoleState": "승인 후 게시됨",
+        "url": "https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details",
+        "managedPublishing": false,
+        "publishAfterApproval": "automatic"
+      },
+      "priorPublicVersion": {
+        "versionName": "1.0.0",
+        "versionCode": 1,
+        "publishedDate": "2026-10-22"
+      }
+    }
+  }
+}
