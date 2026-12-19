@@ -4,6 +4,8 @@
 
 2026-12-08에 무료 도안이 12종으로 늘어난 `1.1.0 (2)`을 Google Play 프로덕션에 제출했다. 18:39 KST 확인에서 [제출 2번](https://play.google.com/console/u/0/developers/5547060480954653351/app/4975681274275501151/publishing/submission-activity/2/details)은 검토 중이었다. Play가 공개 버전으로 표시한 것은 기존 `1.0.0 (1)`이며, 미국과 한국 공개 페이지에는 기존 소개가 표시됐다. 관리형 게시가 꺼져 있어 Google 승인 후 자동 공개된다.
 
+2026-12-19 19:19 KST에 Play API로 다시 읽었을 때 프로덕션 트랙의 `1.1.0 (2)`는 `completed`였고 검토 중인 프로덕션 출시는 없었다. 미국과 한국 공개 페이지는 HTTP 200이며 12종 소개와 짧은 설명을 표시했다.
+
 | 단계 | 확인 내용 |
 | --- | --- |
 | 기준 후보 | [v1.1.0](https://github.com/seoleeapps/paper-craft-print/tree/v1.1.0), 소스 `b9752b2d171c77db526848f2a8315f125bbd2767`, 버전 코드 2 |
